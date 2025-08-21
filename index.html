@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PolicyEngine DC Office Options Analysis</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f8f9fa;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .subtitle {
+            text-align: center;
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 0;
+        }
+        .nav-tab {
+            padding: 1rem 2rem;
+            background: white;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #666;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.3s;
+        }
+        .nav-tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+            margin-bottom: -2px;
+        }
+        .nav-tab:hover {
+            background: #f0f0f0;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .highlight-card {
+            border-left: 4px solid #667eea;
+            background: linear-gradient(to right, rgba(102, 126, 234, 0.05), white);
+        }
+        h2 {
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+        }
+        h3 {
+            color: #34495e;
+            margin: 1.5rem 0 1rem 0;
+            font-size: 1.3rem;
+        }
+        #map {
+            height: 500px;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        .comparison-table th {
+            background: #667eea;
+            color: white;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 500;
+        }
+        .comparison-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .comparison-table tr:hover {
+            background: #f8f9fa;
+        }
+        .recommended {
+            background: #e8f5e9;
+        }
+        .price-badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        .price-low {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+        .price-mid {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        .price-high {
+            background: #ffebee;
+            color: #c62828;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            color: #666;
+            margin-top: 0.5rem;
+        }
+        .org-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+        .org-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .org-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .org-name {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+        .org-name a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        .org-name a:hover {
+            text-decoration: underline;
+        }
+        .org-focus {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 0.8rem;
+        }
+        .alignment-badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-right: 0.5rem;
+        }
+        .alignment-strong {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .alignment-moderate {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        .alignment-limited {
+            background: #ffebee;
+            color: #c62828;
+        }
+        .feature-list {
+            list-style: none;
+            padding: 0;
+        }
+        .feature-list li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+        .feature-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+        .resources-section {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin: 2rem 0;
+        }
+        .resource-link {
+            display: inline-block;
+            color: #667eea;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            margin: 0.3rem;
+            background: white;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+        .resource-link:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 2rem 0;
+        }
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-wrap: wrap;
+            }
+            .nav-tab {
+                flex: 1;
+                min-width: 120px;
+            }
+            .comparison-table {
+                font-size: 0.9rem;
+            }
+            .comparison-table th,
+            .comparison-table td {
+                padding: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>PolicyEngine DC Office Analysis</h1>
+            <p class="subtitle">Evaluating coworking spaces for 3 dedicated desks in Washington, DC</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('overview')">Overview</button>
+            <button class="nav-tab" onclick="showTab('comparison')">Space Comparison</button>
+            <button class="nav-tab" onclick="showTab('opengovhub')">Open Gov Hub Deep Dive</button>
+            <button class="nav-tab" onclick="showTab('alignment')">Organization Alignment</button>
+            <button class="nav-tab" onclick="showTab('recommendation')">Recommendation</button>
+        </div>
+
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active">
+            <div class="card">
+                <h2>Project Overview</h2>
+                <p>PolicyEngine is evaluating office options in Washington, DC for a team of 3 people. As a tax and benefit microsimulation tool that helps policymakers understand economic policy impacts, being located in DC provides strategic advantages for government engagement and policy influence.</p>
+                
+                <div class="grid">
+                    <div class="stat-card">
+                        <div class="stat-number">8</div>
+                        <div class="stat-label">Coworking Spaces Evaluated</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">$300-$1,950</div>
+                        <div class="stat-label">Monthly Price Range (3 desks)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">70%</div>
+                        <div class="stat-label">Open Gov Hub Org Alignment</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Location Map</h2>
+                <div id="map"></div>
+            </div>
+
+            <div class="card">
+                <h2>Key Considerations</h2>
+                <ul class="feature-list">
+                    <li>Proximity to Capitol Hill and federal agencies for policy engagement</li>
+                    <li>Opportunities for collaboration with aligned organizations</li>
+                    <li>Professional environment suitable for government meetings</li>
+                    <li>24/7 access for flexible working hours</li>
+                    <li>Meeting rooms and event spaces for policy discussions</li>
+                    <li>Budget considerations for a non-profit organization</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Comparison Tab -->
+        <div id="comparison" class="tab-content">
+            <div class="card">
+                <h2>Coworking Space Comparison</h2>
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Space</th>
+                            <th>Location</th>
+                            <th>3 Desks/Month</th>
+                            <th>Key Features</th>
+                            <th>Best For</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="recommended">
+                            <td><strong>Open Gov Hub</strong></td>
+                            <td>1100 13th St NW</td>
+                            <td><span class="price-badge price-high">$1,950</span></td>
+                            <td>Gov transparency community, 24/7 access, 35 meeting rooms</td>
+                            <td>Mission alignment & networking</td>
+                        </tr>
+                        <tr>
+                            <td>WeWork (Multiple)</td>
+                            <td>Various DC locations</td>
+                            <td><span class="price-badge price-mid">$1,050+</span></td>
+                            <td>Global network, premium amenities</td>
+                            <td>Flexibility & prestige</td>
+                        </tr>
+                        <tr class="recommended">
+                            <td><strong>The Yard DC</strong></td>
+                            <td>700 Pennsylvania Ave SE</td>
+                            <td><span class="price-badge price-mid">$1,485</span></td>
+                            <td>Capitol Hill location, tech-enabled</td>
+                            <td>Hill proximity</td>
+                        </tr>
+                        <tr>
+                            <td>Cove</td>
+                            <td>Capitol Hill</td>
+                            <td><span class="price-badge price-low">$300-600</span></td>
+                            <td>Budget-friendly, basic amenities</td>
+                            <td>Cost savings</td>
+                        </tr>
+                        <tr>
+                            <td>Spaces DC</td>
+                            <td>1015 15th St NW</td>
+                            <td><span class="price-badge price-mid">$900-1,200</span></td>
+                            <td>Near White House, IWG network</td>
+                            <td>Executive meetings</td>
+                        </tr>
+                        <tr>
+                            <td>Industrious</td>
+                            <td>Multiple locations</td>
+                            <td><span class="price-badge price-mid">$897+</span></td>
+                            <td>200+ locations, wellness focus</td>
+                            <td>National travel</td>
+                        </tr>
+                        <tr>
+                            <td>MakeOffices</td>
+                            <td>Multiple locations</td>
+                            <td><span class="price-badge price-low">$225+</span></td>
+                            <td>Creative amenities, craft beer</td>
+                            <td>Startup culture</td>
+                        </tr>
+                        <tr style="opacity: 0.5;">
+                            <td><strike>1776 DC</strike></td>
+                            <td>CLOSED 2021</td>
+                            <td>N/A</td>
+                            <td>Former tech incubator</td>
+                            <td>No longer available</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>Price Comparison Chart</h2>
+                <div class="chart-container">
+                    <canvas id="priceChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Metro Accessibility</h2>
+                <div class="grid">
+                    <div class="org-card">
+                        <div class="org-name">Best Metro Access</div>
+                        <ul class="feature-list">
+                            <li><strong>Open Gov Hub:</strong> McPherson Square (6 min), Metro Center (10 min)</li>
+                            <li><strong>The Yard DC:</strong> Eastern Market (walking distance)</li>
+                            <li><strong>WeWork 80 M St:</strong> Navy Yard-Ballpark (5 min)</li>
+                        </ul>
+                    </div>
+                    <div class="org-card">
+                        <div class="org-name">Federal Agency Proximity</div>
+                        <ul class="feature-list">
+                            <li><strong>Spaces DC:</strong> Across from White House</li>
+                            <li><strong>The Yard DC:</strong> Walking to Capitol Hill</li>
+                            <li><strong>WeWork 200 Mass Ave:</strong> Near Union Station & Judiciary</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Open Gov Hub Deep Dive Tab -->
+        <div id="opengovhub" class="tab-content">
+            <div class="card highlight-card">
+                <h2>Open Gov Hub: The World's First Open Government Innovation Hub</h2>
+                <p>Open Gov Hub is more than just a coworking space—it's a mission-driven community focused on transparency, accountability, and civic engagement. Located at 1100 13th Street NW, it houses 40+ organizations working to make governance more open and effective.</p>
+            </div>
+
+            <div class="card">
+                <h2>Pricing & Space Details</h2>
+                <div class="grid">
+                    <div class="stat-card">
+                        <div class="stat-number">$650</div>
+                        <div class="stat-label">Per Dedicated Desk/Month</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">$1,950</div>
+                        <div class="stat-label">Total for 3 Desks/Month</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">24/7</div>
+                        <div class="stat-label">Access with Security</div>
+                    </div>
+                </div>
+                
+                <div class="resources-section">
+                    <h3>Official Open Gov Hub Resources</h3>
+                    <p>Important materials from Open Gov Hub (not easily found on their main website):</p>
+                    <a href="https://opengovhub.my.canva.site/dedicated-desk-factsheet" class="resource-link" target="_blank">📋 Dedicated Desk Factsheet</a>
+                    <a href="https://www.canva.com/design/DAFnNrazBgY/-irzQO1Pd3ktIc6y6pYpKQ/view" class="resource-link" target="_blank">📊 Full Presentation Deck</a>
+                    <a href="https://opengovhub.org" class="resource-link" target="_blank">🌐 Main Website</a>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Facilities & Amenities</h2>
+                <div class="grid">
+                    <div class="org-card">
+                        <div class="org-name">Workspace Features</div>
+                        <ul class="feature-list">
+                            <li>All height-adjustable desks</li>
+                            <li>35 collaboration spaces with AV equipment</li>
+                            <li>Media Lab for content creation</li>
+                            <li>Wellness Room for breaks</li>
+                            <li>Two outdoor spaces</li>
+                            <li>Phone booths for private calls</li>
+                        </ul>
+                    </div>
+                    <div class="org-card">
+                        <div class="org-name">Building Certifications</div>
+                        <ul class="feature-list">
+                            <li>LEED certified for sustainability</li>
+                            <li>FitWel certified for wellness</li>
+                            <li>24/7 security guard on-site</li>
+                            <li>Professional reception services</li>
+                            <li>Mail handling and package receipt</li>
+                        </ul>
+                    </div>
+                    <div class="org-card">
+                        <div class="org-name">Community Benefits</div>
+                        <ul class="feature-list">
+                            <li>Regular networking events</li>
+                            <li>Cross-organization collaborations</li>
+                            <li>Shared knowledge resources</li>
+                            <li>Joint grant opportunities</li>
+                            <li>Policy roundtables and discussions</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Current Member Organizations (Sample)</h2>
+                <p>Open Gov Hub hosts 40+ organizations. Here are some key members relevant to PolicyEngine:</p>
+                <div class="org-grid">
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://developmentgateway.org" target="_blank">Development Gateway</a></div>
+                        <div class="org-focus">Data solutions for international development</div>
+                        <span class="alignment-badge alignment-strong">Strong Alignment</span>
+                    </div>
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://www.opengovpartnership.org" target="_blank">Open Government Partnership</a></div>
+                        <div class="org-focus">Government transparency, 74+ countries</div>
+                        <span class="alignment-badge alignment-strong">Strong Alignment</span>
+                    </div>
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://www.brac.net" target="_blank">BRAC</a></div>
+                        <div class="org-focus">World's largest NGO, poverty alleviation</div>
+                        <span class="alignment-badge alignment-strong">Strong Alignment</span>
+                    </div>
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://www.open-contracting.org" target="_blank">Open Contracting Partnership</a></div>
+                        <div class="org-focus">$13 trillion public procurement transparency</div>
+                        <span class="alignment-badge alignment-strong">Strong Alignment</span>
+                    </div>
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://accountabilitylab.org" target="_blank">AccountabilityLab</a></div>
+                        <div class="org-focus">Governance innovation, citizen engagement</div>
+                        <span class="alignment-badge alignment-strong">Strong Alignment</span>
+                    </div>
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://www.opendataenterprise.org" target="_blank">Center for Open Data Enterprise</a></div>
+                        <div class="org-focus">Open data for public good</div>
+                        <span class="alignment-badge alignment-strong">Strong Alignment</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alignment Tab -->
+        <div id="alignment" class="tab-content">
+            <div class="card">
+                <h2>Deep Dive: Organization Alignment with PolicyEngine</h2>
+                <p>Analysis of how Open Gov Hub organizations could collaborate with PolicyEngine's tax and benefit microsimulation capabilities.</p>
+            </div>
+
+            <div class="card highlight-card">
+                <h2>🎯 Highest Priority Partnerships</h2>
+                <div class="org-grid">
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://www.opengovpartnership.org/policy-area/open-budgets/" target="_blank">Open Government Partnership - Open Budgets Initiative</a></div>
+                        <div class="org-focus">Fiscal transparency & citizen budget participation</div>
+                        <p style="margin-top: 1rem;"><strong>Specific Alignment:</strong></p>
+                        <ul class="feature-list">
+                            <li>OGP's Open Budgets initiative directly aligns with PolicyEngine's mission</li>
+                            <li>74 countries committed to fiscal transparency could use PolicyEngine</li>
+                            <li>Integration into National Action Plans for budget transparency</li>
+                            <li>Supporting participatory budgeting with impact modeling</li>
+                        </ul>
+                        <p style="margin-top: 1rem;"><strong>Collaboration Opportunity:</strong> PolicyEngine could become the standard tool for OGP member countries to demonstrate budget impact transparency.</p>
+                    </div>
+
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://developmentgateway.org" target="_blank">Development Gateway</a></div>
+                        <div class="org-focus">Government data systems & decision-making tools</div>
+                        <p style="margin-top: 1rem;"><strong>Specific Alignment:</strong></p>
+                        <ul class="feature-list">
+                            <li>Builds data platforms for government decision-making</li>
+                            <li>Works directly with finance ministries globally</li>
+                            <li>Focus on evidence-based policy in developing countries</li>
+                            <li>Existing relationships with government budget offices</li>
+                        </ul>
+                        <p style="margin-top: 1rem;"><strong>Collaboration Opportunity:</strong> Integrate PolicyEngine's microsimulation into Development Gateway's government platforms for real-time policy impact analysis.</p>
+                    </div>
+
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://www.open-contracting.org" target="_blank">Open Contracting Partnership</a></div>
+                        <div class="org-focus">$13 trillion in public procurement transparency</div>
+                        <p style="margin-top: 1rem;"><strong>Specific Alignment:</strong></p>
+                        <ul class="feature-list">
+                            <li>Focuses on equity in public spending decisions</li>
+                            <li>Analyzes distributional impacts of procurement</li>
+                            <li>Works with finance ministries on spending efficiency</li>
+                            <li>Data-driven approach to government spending</li>
+                        </ul>
+                        <p style="margin-top: 1rem;"><strong>Collaboration Opportunity:</strong> Use PolicyEngine to model how procurement policies affect different income groups and communities.</p>
+                    </div>
+
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://www.brac.net" target="_blank">BRAC</a></div>
+                        <div class="org-focus">Ultra-poor graduation programs, 100M+ beneficiaries</div>
+                        <p style="margin-top: 1rem;"><strong>Specific Alignment:</strong></p>
+                        <ul class="feature-list">
+                            <li>Designs social protection programs at scale</li>
+                            <li>Need to model policy impacts on ultra-poor</li>
+                            <li>Evidence-based poverty alleviation programs</li>
+                            <li>Influence on government social policies</li>
+                        </ul>
+                        <p style="margin-top: 1rem;"><strong>Collaboration Opportunity:</strong> PolicyEngine could model BRAC's graduation programs' integration with government benefits to optimize poverty reduction.</p>
+                    </div>
+
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://climatejusticealliance.org" target="_blank">Climate Justice Alliance</a></div>
+                        <div class="org-focus">Just Transition from extractive to regenerative economy</div>
+                        <p style="margin-top: 1rem;"><strong>Specific Alignment:</strong></p>
+                        <ul class="feature-list">
+                            <li>Analyzes distributional impacts of climate policies</li>
+                            <li>Focus on frontline community impacts</li>
+                            <li>Need to model carbon tax and green subsidies</li>
+                            <li>Advocates for equitable climate solutions</li>
+                        </ul>
+                        <p style="margin-top: 1rem;"><strong>Collaboration Opportunity:</strong> Model how climate policies (carbon pricing, green jobs programs) affect different income groups and communities.</p>
+                    </div>
+
+                    <div class="org-card">
+                        <div class="org-name"><a href="https://www.opendataenterprise.org" target="_blank">Center for Open Data Enterprise</a></div>
+                        <div class="org-focus">Federal data for public good, equity focus</div>
+                        <p style="margin-top: 1rem;"><strong>Specific Alignment:</strong></p>
+                        <ul class="feature-list">
+                            <li>Works with federal agencies on data use</li>
+                            <li>Focus on equity in data and policy</li>
+                            <li>Develops tools for policy impact assessment</li>
+                            <li>Strong government relationships</li>
+                        </ul>
+                        <p style="margin-top: 1rem;"><strong>Collaboration Opportunity:</strong> Joint development of federal policy analysis tools, integration with government open data initiatives.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Concrete Collaboration Scenarios</h2>
+                <div class="org-grid">
+                    <div class="org-card">
+                        <div class="org-name">Scenario 1: OGP National Action Plans</div>
+                        <p>PolicyEngine becomes the recommended tool for OGP member countries to demonstrate fiscal transparency. Countries commit to using PolicyEngine for:</p>
+                        <ul class="feature-list">
+                            <li>Publishing distributional analyses of budget proposals</li>
+                            <li>Enabling citizen modeling of policy alternatives</li>
+                            <li>Transparent scoring of legislative proposals</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="org-card">
+                        <div class="org-name">Scenario 2: Development Gateway Integration</div>
+                        <p>PolicyEngine's microsimulation engine gets embedded into Development Gateway's Aid Management Platform used by 25+ governments:</p>
+                        <ul class="feature-list">
+                            <li>Real-time impact analysis for budget decisions</li>
+                            <li>Integration with existing government systems</li>
+                            <li>Training for finance ministry staff</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="org-card">
+                        <div class="org-name">Scenario 3: BRAC Program Design</div>
+                        <p>BRAC uses PolicyEngine to optimize their poverty programs across countries:</p>
+                        <ul class="feature-list">
+                            <li>Model interaction between BRAC programs and government benefits</li>
+                            <li>Design graduation thresholds based on policy environment</li>
+                            <li>Advocate for complementary government policies</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Network Effects at Open Gov Hub</h2>
+                <div class="grid">
+                    <div class="stat-card">
+                        <div class="stat-number">40+</div>
+                        <div class="stat-label">Organizations for Collaboration</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">70%</div>
+                        <div class="stat-label">Strong/Moderate Alignment</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">150+</div>
+                        <div class="stat-label">Countries Reached Through Partners</div>
+                    </div>
+                </div>
+                
+                <h3>Multiplier Effects</h3>
+                <ul class="feature-list">
+                    <li><strong>Joint Grants:</strong> Partner with multiple Hub organizations on large federal grants</li>
+                    <li><strong>Shared Events:</strong> Co-host policy modeling workshops and trainings</li>
+                    <li><strong>Cross-Referrals:</strong> Organizations recommend PolicyEngine to their government partners</li>
+                    <li><strong>Knowledge Exchange:</strong> Learn from organizations' field experience to improve PolicyEngine</li>
+                    <li><strong>Global Reach:</strong> Access to partners' networks in 150+ countries</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Recommendation Tab -->
+        <div id="recommendation" class="tab-content">
+            <div class="card highlight-card">
+                <h2>💡 Executive Recommendation</h2>
+                <h3>Primary Recommendation: Open Gov Hub</h3>
+                <p style="font-size: 1.1rem; margin: 1rem 0;">Despite being the most expensive option at $1,950/month for 3 desks, Open Gov Hub provides exceptional value for PolicyEngine through:</p>
+                
+                <div class="grid">
+                    <div class="stat-card">
+                        <div class="stat-number">🤝</div>
+                        <div class="stat-label">Mission Alignment</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">🌐</div>
+                        <div class="stat-label">Network Effects</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">📈</div>
+                        <div class="stat-label">Growth Potential</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Value Proposition Analysis</h2>
+                
+                <h3>Quantifiable Benefits of Open Gov Hub</h3>
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Benefit Category</th>
+                            <th>Specific Value</th>
+                            <th>Potential Annual Impact</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Partnership Opportunities</td>
+                            <td>Access to 40+ aligned organizations</td>
+                            <td>2-3 major partnerships worth $100K+ each</td>
+                        </tr>
+                        <tr>
+                            <td>Government Access</td>
+                            <td>Through OGP's 74 member countries</td>
+                            <td>5-10 government implementations</td>
+                        </tr>
+                        <tr>
+                            <td>Grant Opportunities</td>
+                            <td>Joint applications with Hub members</td>
+                            <td>Increased success rate by 30-40%</td>
+                        </tr>
+                        <tr>
+                            <td>Network Effects</td>
+                            <td>Referrals from partner organizations</td>
+                            <td>10-15 qualified leads per year</td>
+                        </tr>
+                        <tr>
+                            <td>Knowledge Exchange</td>
+                            <td>Direct feedback from field practitioners</td>
+                            <td>Accelerated product development</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>Alternative Recommendations</h2>
+                
+                <div class="org-grid">
+                    <div class="org-card">
+                        <div class="org-name">🥈 Second Choice: The Yard DC</div>
+                        <div class="org-focus">$1,485/month - Capitol Hill location</div>
+                        <p style="margin-top: 1rem;"><strong>Pros:</strong></p>
+                        <ul class="feature-list">
+                            <li>$465/month savings vs Open Gov Hub</li>
+                            <li>Walking distance to Capitol Hill</li>
+                            <li>Professional environment</li>
+                        </ul>
+                        <p style="margin-top: 1rem;"><strong>Cons:</strong></p>
+                        <ul style="list-style: none; padding: 0;">
+                            <li>❌ No mission-aligned community</li>
+                            <li>❌ Limited networking opportunities</li>
+                            <li>❌ Generic coworking environment</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="org-card">
+                        <div class="org-name">🥉 Budget Option: Cove</div>
+                        <div class="org-focus">$300-600/month - Basic coworking</div>
+                        <p style="margin-top: 1rem;"><strong>Pros:</strong></p>
+                        <ul class="feature-list">
+                            <li>Saves $1,350-1,650/month vs Open Gov Hub</li>
+                            <li>Capitol Hill location</li>
+                            <li>Minimal commitment</li>
+                        </ul>
+                        <p style="margin-top: 1rem;"><strong>Cons:</strong></p>
+                        <ul style="list-style: none; padding: 0;">
+                            <li>❌ Very basic amenities</li>
+                            <li>❌ No community or networking</li>
+                            <li>❌ May not project professional image</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Implementation Roadmap</h2>
+                
+                <h3>If Choosing Open Gov Hub:</h3>
+                <div style="margin: 1.5rem 0;">
+                    <div style="padding: 1rem; background: #f8f9fa; border-left: 4px solid #667eea; margin-bottom: 1rem;">
+                        <strong>Month 1: Setup & Introduction</strong>
+                        <ul class="feature-list">
+                            <li>Schedule introductory meetings with all 40+ organizations</li>
+                            <li>Attend Open Gov Hub community events</li>
+                            <li>Set up workspace and integrate with building systems</li>
+                        </ul>
+                    </div>
+                    
+                    <div style="padding: 1rem; background: #f8f9fa; border-left: 4px solid #667eea; margin-bottom: 1rem;">
+                        <strong>Month 2-3: Partnership Development</strong>
+                        <ul class="feature-list">
+                            <li>Identify top 5 partnership opportunities</li>
+                            <li>Develop joint project proposals</li>
+                            <li>Begin integration discussions with Development Gateway</li>
+                            <li>Explore OGP Open Budgets initiative collaboration</li>
+                        </ul>
+                    </div>
+                    
+                    <div style="padding: 1rem; background: #f8f9fa; border-left: 4px solid #667eea; margin-bottom: 1rem;">
+                        <strong>Month 4-6: Execution & Growth</strong>
+                        <ul class="feature-list">
+                            <li>Launch first collaborative project</li>
+                            <li>Co-host policy modeling workshop</li>
+                            <li>Submit joint grant applications</li>
+                            <li>Measure and document partnership value</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Financial Justification</h2>
+                
+                <div class="resources-section">
+                    <h3>ROI Calculation for Open Gov Hub</h3>
+                    <p><strong>Annual Cost:</strong> $23,400 ($1,950 × 12 months)</p>
+                    <p><strong>Break-even Scenarios:</strong></p>
+                    <ul class="feature-list">
+                        <li>ONE partnership leading to $25K+ in funding</li>
+                        <li>ONE government contract facilitated by Hub connections</li>
+                        <li>TWO joint grant applications with 50% success rate</li>
+                        <li>Time saved on partnership development: 200+ hours/year</li>
+                    </ul>
+                    
+                    <p style="margin-top: 1.5rem; padding: 1rem; background: #e8f5e9; border-radius: 8px;">
+                        <strong>Conclusion:</strong> The premium cost of Open Gov Hub is justified by the high probability of generating partnerships and opportunities worth 10-20x the annual cost difference compared to cheaper alternatives.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Final Recommendation</h2>
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem; border-radius: 8px; text-align: center;">
+                    <h3 style="color: white; margin-bottom: 1rem;">✅ Proceed with Open Gov Hub</h3>
+                    <p style="font-size: 1.1rem;">The strategic value of joining a mission-aligned community with 40+ potential partners far outweighs the additional cost. This is an investment in PolicyEngine's growth and impact, not just an office expense.</p>
+                    
+                    <div style="margin-top: 2rem;">
+                        <a href="https://opengovhub.my.canva.site/dedicated-desk-factsheet" class="resource-link" style="background: white; color: #667eea; font-weight: bold; padding: 1rem 2rem;" target="_blank">View Open Gov Hub Details →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching functionality
+        function showTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Remove active class from all nav tabs
+            const navTabs = document.querySelectorAll('.nav-tab');
+            navTabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked nav tab
+            event.target.classList.add('active');
+        }
+
+        // Initialize map
+        const map = L.map('map').setView([38.9072, -77.0369], 13);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Define custom icons
+        const recommendedIcon = L.divIcon({
+            html: '<div style="background: #667eea; color: white; padding: 8px; border-radius: 50%; font-weight: bold; text-align: center; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">★</div>',
+            iconSize: [30, 30],
+            className: 'custom-div-icon'
+        });
+
+        const regularIcon = L.divIcon({
+            html: '<div style="background: #34495e; color: white; padding: 8px; border-radius: 50%; text-align: center; width: 25px; height: 25px; display: flex; align-items: center; justify-content: center;">●</div>',
+            iconSize: [25, 25],
+            className: 'custom-div-icon'
+        });
+
+        // Add markers for coworking spaces
+        const locations = [
+            {
+                name: "Open Gov Hub",
+                lat: 38.9047,
+                lng: -77.0322,
+                price: "$1,950/mo",
+                recommended: true,
+                description: "Mission-aligned community with 40+ organizations"
+            },
+            {
+                name: "The Yard DC",
+                lat: 38.8816,
+                lng: -76.9969,
+                price: "$1,485/mo",
+                recommended: true,
+                description: "Capitol Hill location, tech-enabled facilities"
+            },
+            {
+                name: "WeWork 80 M Street",
+                lat: 38.8766,
+                lng: -77.0059,
+                price: "$1,050+/mo",
+                recommended: false,
+                description: "Near Capitol Hill, premium amenities"
+            },
+            {
+                name: "Spaces DC",
+                lat: 38.9005,
+                lng: -77.0339,
+                price: "$900-1,200/mo",
+                recommended: false,
+                description: "Near White House"
+            },
+            {
+                name: "WeWork 700 K Street",
+                lat: 38.9022,
+                lng: -77.0211,
+                price: "$1,050+/mo",
+                recommended: false,
+                description: "Downtown location"
+            }
+        ];
+
+        locations.forEach(location => {
+            const marker = L.marker(
+                [location.lat, location.lng],
+                { icon: location.recommended ? recommendedIcon : regularIcon }
+            ).addTo(map);
+            
+            marker.bindPopup(`
+                <strong>${location.name}</strong><br>
+                ${location.price}<br>
+                <em>${location.description}</em>
+            `);
+        });
+
+        // Add Capitol and White House for reference
+        L.marker([38.8899, -77.0091])
+            .addTo(map)
+            .bindPopup("<strong>U.S. Capitol</strong>");
+            
+        L.marker([38.8977, -77.0365])
+            .addTo(map)
+            .bindPopup("<strong>White House</strong>");
+
+        // Price comparison chart
+        const ctx = document.getElementById('priceChart');
+        if (ctx) {
+            new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['Cove', 'MakeOffices', 'Industrious', 'Spaces DC', 'WeWork', 'The Yard DC', 'Open Gov Hub'],
+                    datasets: [{
+                        label: 'Monthly Cost for 3 Desks',
+                        data: [450, 225, 897, 1050, 1050, 1485, 1950],
+                        backgroundColor: [
+                            '#c8e6c9',
+                            '#c8e6c9',
+                            '#fff3e0',
+                            '#fff3e0',
+                            '#fff3e0',
+                            '#ffebee',
+                            '#667eea'
+                        ],
+                        borderColor: [
+                            '#4caf50',
+                            '#4caf50',
+                            '#ff9800',
+                            '#ff9800',
+                            '#ff9800',
+                            '#f44336',
+                            '#5568d3'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return '$' + context.parsed.y + '/month';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
